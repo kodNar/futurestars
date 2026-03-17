@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FutureStars — Friidrottsstatistik</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="header-brand">
+      <img
+        src="https://www.friidrott.se/media/w3jjhhol/logo-yellow.png?width=115&height=65&rsampler=bicubic&rmode=max"
+        alt="Svensk Friidrott"
+        class="header-logo"
+      />
+      <div>
+        <h1>Future<span>Stars</span></h1>
+        <p>Rankinglistor för ungdomsfriidrott</p>
+      </div>
+    </div>
+    <a href="/" class="back-link">← Startsida</a>
+  </header>
+
+  <main>
+    <section class="filters">
+      <div class="filter-group">
+        <label for="season">Säsong</label>
+        <select id="season"></select>
+      </div>
+      <div class="filter-group">
+        <label for="ageGroup">Åldersklass</label>
+        <select id="ageGroup"></select>
+      </div>
+      <div class="filter-group">
+        <label for="district">Distrikt</label>
+        <select id="district"></select>
+      </div>
+      <div class="filter-group search-group">
+        <label for="search">Sök namn / klubb</label>
+        <input type="text" id="search" placeholder="Filtrera i listan..." />
+      </div>
+    </section>
+
+    <div id="status" class="status"></div>
+
+    <div class="table-wrapper">
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Namn</th>
+            <th>Klubb</th>
+            <th>Klass</th>
+            <th title="Totala poäng">Poäng</th>
+            <th title="Stjärnor">&#11088;</th>
+            <th title="Antal tävlingar">Tävl.</th>
+            <th title="4-poängsresultat">4p</th>
+            <th title="3-poängsresultat">3p</th>
+            <th title="2-poängsresultat">2p</th>
+            <th title="1-poängsresultat">1p</th>
+          </tr>
+        </thead>
+        <tbody id="results-body">
+          <tr><td colspan="11" class="loading">Laddar...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Athlete modal -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()">&#x2715;</button>
+      <h2 id="modal-name"></h2>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

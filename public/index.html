@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Svensk Friidrott — Ungdomsstatistik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --darkblue: #00316f;
+      --blue:     #005daa;
+      --yellow:   #ffc600;
+      --white:    #fbfbfb;
+      --skew:     140px; /* width of the diagonal zone */
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Jost', sans-serif;
+    }
+
+    /* ── Two full-screen panels ── */
+    .panel {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-decoration: none;
+      transition: clip-path 0.55s cubic-bezier(0.77, 0, 0.18, 1);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    /* Left — Future Stars */
+    .panel-left {
+      background: var(--darkblue);
+      clip-path: polygon(
+        0 0,
+        calc(50% + var(--skew)) 0,
+        calc(50% - var(--skew)) 100%,
+        0 100%
+      );
+      padding: 0 0 0 8vw;
+      align-items: flex-start;
+    }
+
+    /* Right — Klubbkampen */
+    .panel-right {
+      background: var(--yellow);
+      clip-path: polygon(
+        calc(50% + var(--skew)) 0,
+        100% 0,
+        100% 100%,
+        calc(50% - var(--skew)) 100%
+      );
+      padding: 0 8vw 0 0;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    /* Hover: hovered side expands */
+    .split:has(.panel-left:hover) .panel-left {
+      clip-path: polygon(
+        0 0,
+        calc(62% + var(--skew)) 0,
+        calc(62% - var(--skew)) 100%,
+        0 100%
+      );
+    }
+    .split:has(.panel-left:hover) .panel-right {
+      clip-path: polygon(
+        calc(62% + var(--skew)) 0,
+        100% 0,
+        100% 100%,
+        calc(62% - var(--skew)) 100%
+      );
+    }
+
+    .split:has(.panel-right:hover) .panel-right {
+      clip-path: polygon(
+        calc(38% + var(--skew)) 0,
+        100% 0,
+        100% 100%,
+        calc(38% - var(--skew)) 100%
+      );
+    }
+    .split:has(.panel-right:hover) .panel-left {
+      clip-path: polygon(
+        0 0,
+        calc(38% + var(--skew)) 0,
+        calc(38% - var(--skew)) 100%,
+        0 100%
+      );
+    }
+
+    /* ── Glowing diagonal line ── */
+    .diagonal-glow {
+      position: fixed;
+      top: 0; bottom: 0;
+      left: 50%;
+      width: 3px;
+      transform-origin: top center;
+      transform: translateX(-50%) rotate(-8.5deg) scaleY(1.3);
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(255,255,255,0.6) 20%,
+        rgba(255,255,255,0.9) 50%,
+        rgba(255,255,255,0.6) 80%,
+        transparent 100%
+      );
+      filter: blur(1px);
+      z-index: 10;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    /* Second glow layer — softer, wider */
+    .diagonal-glow::after {
+      content: '';
+      position: absolute;
+      inset: -40px -12px;
+      background: inherit;
+      filter: blur(14px);
+      opacity: 0.5;
+    }
+
+    /* ── Track oval — left panel ── */
+    .track-svg {
+      position: absolute;
+      bottom: -15%;
+      right: -20%;
+      width: 90%;
+      opacity: 0.055;
+      pointer-events: none;
+    }
+
+    /* ── Track oval — right panel ── */
+    .panel-right .track-svg {
+      left: -20%;
+      right: auto;
+      opacity: 0.1;
+    }
+
+    /* ── Particle canvas ── */
+    #canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ── Logo (top center) ── */
+    .center-logo {
+      position: fixed;
+      top: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+    }
+    .center-logo img { height: 42px; width: auto; }
+
+    /* ── Panel content ── */
+    .panel-content {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+    }
+
+    .p-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .panel-left .p-label  { color: rgba(255,255,255,0.4); }
+    .panel-right .p-label { color: rgba(0,49,111,0.5); }
+
+    .p-title {
+      font-size: clamp(52px, 7.5vw, 108px);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 0.9;
+      letter-spacing: -1.5px;
+    }
+
+    .panel-left .p-title      { color: var(--white); }
+    .panel-left .p-title-sub  { color: var(--yellow); display: block; }
+
+    .panel-right .p-title     { color: var(--darkblue); }
+    .panel-right .p-title-sub {
+      color: rgba(0,49,111,0.4);
+      display: block;
+    }
+
+    .p-desc {
+      margin-top: 18px;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.6;
+      max-width: 300px;
+    }
+
+    .panel-left .p-desc  { color: rgba(255,255,255,0.5); }
+    .panel-right .p-desc { color: rgba(0,49,111,0.6); text-align: right; }
+
+    .p-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 14px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 3px;
+    }
+
+    .panel-left  .p-tag { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); }
+    .panel-right .p-tag { background: rgba(0,49,111,0.12); color: rgba(0,49,111,0.7); }
+
+    .p-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 36px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .panel-left  .p-cta { color: var(--yellow); }
+    .panel-right .p-cta { color: var(--darkblue); }
+
+    .panel:hover .p-cta {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .p-cta-arrow {
+      display: inline-block;
+      transition: transform 0.2s;
+    }
+    .panel:hover .p-cta-arrow { transform: translateX(4px); }
+
+    /* ── Stats (bottom of each panel) ── */
+    .p-stats {
+      position: absolute;
+      bottom: 40px;
+    }
+
+    .panel-left  .p-stats { left: 8vw; }
+    .panel-right .p-stats { right: 8vw; text-align: right; }
+
+    .p-stats-inner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .p-stat-value {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .p-stat-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .panel-left  .p-stat-value { color: var(--yellow); }
+    .panel-left  .p-stat-label { color: rgba(255,255,255,0.35); }
+    .panel-right .p-stat-value { color: var(--darkblue); }
+    .panel-right .p-stat-label { color: rgba(0,49,111,0.45); }
+
+    .p-stat-div {
+      width: 1px;
+      height: 28px;
+      align-self: center;
+    }
+    .panel-left  .p-stat-div { background: rgba(255,255,255,0.12); }
+    .panel-right .p-stat-div { background: rgba(0,49,111,0.15); }
+
+    /* ── Bottom stripe ── */
+    .bottom-stripe {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--yellow);
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* ── Mobile: stack vertically ── */
+    @media (max-width: 640px) {
+      html, body { overflow: auto; }
+
+      .panel {
+        position: relative;
+        clip-path: none !important;
+        min-height: 50svh;
+        padding: 48px 32px !important;
+        align-items: flex-start !important;
+        text-align: left !important;
+      }
+
+      .panel-right .p-desc { text-align: left; }
+
+      .diagonal-glow { display: none; }
+
+      .center-logo {
+        position: relative;
+        top: auto; left: auto;
+        transform: none;
+        display: flex;
+        justify-content: center;
+        padding: 24px 0 0;
+        pointer-events: auto;
+      }
+
+      .p-stats { position: relative; bottom: auto; left: auto !important; right: auto !important; margin-top: 28px; }
+
+      .p-cta { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="split">
+    <!-- LEFT — Future Stars -->
+    <a href="rankings.html" class="panel panel-left">
+
+      <svg class="track-svg" viewBox="0 0 800 500" fill="none">
+        <ellipse cx="400" cy="500" rx="380" ry="240" stroke="white" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="330" ry="202" stroke="white" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="280" ry="164" stroke="white" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="230" ry="126" stroke="white" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="180" ry="88"  stroke="white" stroke-width="1.5"/>
+        <line x1="400" y1="260" x2="400" y2="500"   stroke="white" stroke-width="1.5"/>
+      </svg>
+
+      <div class="panel-content">
+        <div class="p-label">Individuell ranking</div>
+        <div class="p-title">
+          Future
+          <span class="p-title-sub">Stars</span>
+        </div>
+        <p class="p-desc">Se vem som leder ungdomsrankingen i din åldersklass och ditt distrikt.</p>
+        <div class="p-cta">Se rankingen <span class="p-cta-arrow">→</span></div>
+      </div>
+
+      <div class="p-stats">
+        <div class="p-stats-inner">
+          <div>
+            <div class="p-stat-value" id="stat-athletes">—</div>
+            <div class="p-stat-label">Atleter</div>
+          </div>
+          <div class="p-stat-div"></div>
+          <div>
+            <div class="p-stat-value">22</div>
+            <div class="p-stat-label">Grenar</div>
+          </div>
+          <div class="p-stat-div"></div>
+          <div>
+            <div class="p-stat-value">9</div>
+            <div class="p-stat-label">Distrikt</div>
+          </div>
+        </div>
+      </div>
+    </a>
+
+    <!-- RIGHT — Klubbkampen -->
+    <a href="klubbkampen.html" class="panel panel-right">
+
+      <svg class="track-svg" viewBox="0 0 800 500" fill="none">
+        <ellipse cx="400" cy="500" rx="380" ry="240" stroke="#00316f" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="330" ry="202" stroke="#00316f" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="280" ry="164" stroke="#00316f" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="230" ry="126" stroke="#00316f" stroke-width="1.5"/>
+        <ellipse cx="400" cy="500" rx="180" ry="88"  stroke="#00316f" stroke-width="1.5"/>
+        <line x1="400" y1="260" x2="400" y2="500"    stroke="#00316f" stroke-width="1.5"/>
+      </svg>
+
+      <div class="panel-content">
+        <div class="p-label">Lagtävling</div>
+        <div class="p-title">
+          Klubb
+          <span class="p-title-sub">kampen</span>
+        </div>
+        <p class="p-desc">Vilken förening har de skarpaste ungdomsatleterna? Rättvist för alla klubbar.</p>
+        <div class="p-tag">⚖ Topp-5 snitt</div>
+        <div class="p-cta">Se föreningar <span class="p-cta-arrow">→</span></div>
+      </div>
+
+      <div class="p-stats">
+        <div class="p-stats-inner">
+          <div>
+            <div class="p-stat-value" id="stat-clubs">—</div>
+            <div class="p-stat-label">Föreningar</div>
+          </div>
+          <div class="p-stat-div"></div>
+          <div>
+            <div class="p-stat-value">12</div>
+            <div class="p-stat-label">Klasser</div>
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- Diagonal glow line -->
+  <div class="diagonal-glow"></div>
+
+  <!-- Logo centered on top -->
+  <div class="center-logo">
+    <img
+      src="https://www.friidrott.se/media/w3jjhhol/logo-yellow.png?width=115&height=65&rsampler=bicubic&rmode=max"
+      alt="Svensk Friidrott"
+    />
+  </div>
+
+  <div class="bottom-stripe"></div>
+
+  <script>
+    // ── Diagonal glow angle ──────────────────────────────
+    // The diagonal goes from (50%+skew, 0) to (50%-skew, 100%)
+    // skew = 140px, so over window.innerHeight pixels, dx = -280px
+    function updateGlowAngle() {
+      const skew = 140;
+      const angle = Math.atan2(skew * 2, window.innerHeight) * (180 / Math.PI);
+      document.querySelector('.diagonal-glow').style.transform =
+        `translateX(-50%) rotate(-${angle.toFixed(2)}deg) scaleY(1.4)`;
+    }
+    updateGlowAngle();
+    window.addEventListener('resize', updateGlowAngle);
+
+    // ── Particles ────────────────────────────────────────
+    const canvas = document.getElementById("canvas");
+    const ctx    = canvas.getContext("2d");
+    let W, H, particles = [];
+
+    function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    function spawn() {
+      const isLeft = Math.random() < 0.5;
+      return {
+        x: rand(0, W), y: rand(0, H),
+        r: rand(0.5, 1.8),
+        vy: rand(0.1, 0.45),
+        o: rand(0.05, 0.3),
+        od: Math.random() < .5 ? 1 : -1,
+        os: rand(0.003, 0.012),
+        // left panel gets white dots, right panel gets dark blue dots
+        left: isLeft,
+      };
+    }
+
+    function init() { particles = Array.from({ length: 100 }, spawn); }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of particles) {
+        p.o += p.os * p.od;
+        if (p.o > 0.28 || p.o < 0.03) p.od *= -1;
+        p.y -= p.vy;
+        if (p.y < -4) { p.y = H + 4; p.x = rand(0, W); }
+
+        // Only render particles on their respective side (approx)
+        const diagX = W/2 + 140 - (280 * p.y / H); // x of diagonal at this y
+        const onLeft = p.x < diagX;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        if (onLeft) {
+          // white/yellow particles on blue background
+          ctx.fillStyle = Math.random() < 0.25
+            ? `rgba(255,198,0,${p.o})`
+            : `rgba(251,251,251,${p.o * 0.55})`;
+        } else {
+          // dark blue particles on yellow background
+          ctx.fillStyle = `rgba(0,49,111,${p.o * 0.25})`;
+        }
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener("resize", () => { resize(); init(); });
+    resize(); init(); draw();
+
+    // ── Live counts ──────────────────────────────────────
+    function animCount(el, n) {
+      let i = 0;
+      const step = Math.ceil(n / 40);
+      const t = setInterval(() => {
+        i = Math.min(i + step, n);
+        el.textContent = i.toLocaleString("sv-SE");
+        if (i >= n) clearInterval(t);
+      }, 28);
+    }
+
+    fetch("/api/athletes?season=2025&ag=&district=")
+      .then(r => r.json())
+      .then(d => {
+        if (d.count) animCount(document.getElementById("stat-athletes"), d.count);
+        if (d.athletes) {
+          const clubs = new Set(d.athletes.map(a => a.club));
+          animCount(document.getElementById("stat-clubs"), clubs.size);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
